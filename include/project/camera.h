@@ -1,0 +1,35 @@
+#pragma once
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+
+class Camera
+{
+    public:
+        glm::vec3 position;
+        glm::vec3 target;
+        glm::vec3 direction;
+        glm::vec3 right;
+        glm::vec3 up;
+        glm::mat4 view;
+
+        Camera(glm::vec3 p, glm::vec3 t);
+        void updateView();
+};
+
+Camera::Camera(glm::vec3 p, glm::vec3 t)
+{
+    position = p;
+    target = t;
+    direction = glm::normalize(target - position);
+    right = glm::normalize(glm::cross(direction,glm::vec3(0.0f,1.0f,0.0f)));
+    up = glm::cross(right, direction);
+    view = glm::lookAt(position, position + direction, up);
+}
+
+void Camera::updateView()
+{
+    right = glm::normalize(glm::cross(direction,glm::vec3(0.0f,1.0f,0.0f)));
+    up = glm::cross(right, direction);
+    view = glm::lookAt(position, position + direction, up);
+}
