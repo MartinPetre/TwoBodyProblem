@@ -8,8 +8,9 @@ add_executable(TwoBodyProblem
     src/main.cpp
     src/glad.c
     src/init.cpp
-    src/renderer.cpp
+    src/configuration.cpp
     src/sphere.cpp
+    src/trail.cpp
 )
 
 target_include_directories(TwoBodyProblem PRIVATE

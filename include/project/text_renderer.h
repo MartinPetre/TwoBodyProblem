@@ -7,7 +7,7 @@
 #include <sstream>
 
 #include "project/init.h"
-#include "project/renderer.h"
+#include "project/configuration.h"
 
 // For saving loaded ascii symbols
 struct Character {
