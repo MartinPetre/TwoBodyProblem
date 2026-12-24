@@ -24,8 +24,6 @@ Vertex cartesian_to_vertex(Cartesian coords);
 double calculate_polar_angle(double p, double r, double ecc);
 
 void processInput(GLFWwindow *window);
-void scroll_callback(GLFWwindow* window, double x, double y);
-
 void update_camera_position();
 void reset_camera();
 void move_camera(GLFWwindow *window);
@@ -94,7 +92,6 @@ int main()
 
     //callbacks
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-    glfwSetScrollCallback(window, scroll_callback);
 
     // render loop
     // -----------
@@ -109,7 +106,7 @@ int main()
 
         // General Transformation
         glm::mat4 projection    = glm::mat4(1.0f);
-        projection = glm::perspective(glm::radians(45.0f), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 100.0f);
+        projection = glm::perspective(glm::radians(45.0f), (float)SCR_WIDTH / (float)SCR_HEIGHT, 0.1f, 1000.0f);
         glm::mat4 view = camera.view;
         
         // Planet //
@@ -224,14 +221,6 @@ void processInput(GLFWwindow *window)
     move_camera(window);
 }
 
-void scroll_callback(GLFWwindow* window, double x, double y)
-{
-    camera.distance -= 0.1*y;
-    camera.distance = std::clamp(camera.distance, 1.0, 30.0);
-    std::cout << "distance: " << camera.distance << std::endl;
-    update_camera_position();
-}
-
 void update_camera_position()
 {
     camera.position = {
@@ -273,8 +262,13 @@ void move_camera(GLFWwindow *window)
     }
     yaw += sensitivity*delta_x;
 
-    std::cout << "yaw: " << yaw << std::endl;
-    std::cout << "pitch: " << pitch << std::endl;
+    if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
+        camera.distance -= 0.5;       
+    }
+    else if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS) {
+        camera.distance += 0.5;
+    }
+    camera.distance = std::clamp(camera.distance, 10.0, 100.0);
 
     update_camera_position();   
 }
@@ -286,4 +280,3 @@ Vertex cartesian_to_vertex(Cartesian coords) {
     vertex.z = coords_to_scr_factor*coords.y;
     return vertex;
 }
-
