@@ -4,14 +4,19 @@
 void configure_planet_shader(Shader &shader)
 {
     shader.use();
+
     shader.setVec3("objectColor", 1.0f, 1.0f, 1.0f);
-    shader.setVec3("material.ambient",	0.1, 0.1, 0.3);
-    shader.setVec3("material.diffuse", 0.5, 0.4, 0.4);
-    shader.setVec3("material.specular", 0.04, 0.04, 0.7);
-    shader.setFloat("material.shininess", 0.01*128);
-    shader.setVec3("light.ambient", 1.0f, 0.96f, 0.84f);
-    shader.setVec3("light.diffuse", 0.5f, 0.5f, 0.5f); // darkened
-    shader.setVec3("light.specular", 1.0f, 1.0f, 1.0f);
+
+    // Material
+    shader.setVec3("material.ambient",  0.18f, 0.25f, 0.45f);
+    shader.setVec3("material.diffuse",  0.35f, 0.55f, 0.95f);
+    shader.setVec3("material.specular", 0.15f, 0.20f, 0.30f);
+    shader.setFloat("material.shininess", 32.0f);
+
+    // Light
+    shader.setVec3("light.ambient",  0.45f, 0.50f, 0.65f);
+    shader.setVec3("light.diffuse",  0.85f, 0.85f, 0.85f);
+    shader.setVec3("light.specular", 0.7f, 0.7f, 0.7f);
 }
 
 void initialize_planet(Body &body) {
@@ -31,7 +36,7 @@ void initialize_planet(Body &body) {
     glEnableVertexAttribArray(1);
 }
 
-void initialize_sun(Body &body) {
+void initialize_star(Body &body) {
     // build and configure shader program
     glGenVertexArrays(1, &body.VAO);
     glBindVertexArray(body.VAO);

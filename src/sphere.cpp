@@ -1,124 +1,124 @@
+
 #include <project/sphere.h>
 #include "project/init.h"
 
-std::vector<Vertex> create_unit_sphere_mesh(int const lat_div, int const lon_div)
-{   
-    double lat_res = M_PI/lat_div;
-    double lon_res = 2*M_PI/lon_div;
-    double x, y, z;
-    double rx = 1;
-    double ry = 1;
-    double rz = 1;
+#include <cmath>
+#include <stdexcept>
+#include <vector>
 
-    std::vector<Vertex> mesh((lat_div+1)*lon_div);
-    int lat_idx {0};
+std::vector<Vertex> create_unit_sphere_mesh(int const lat_div,int const lon_div) {
+    if (lat_div < 2 || lon_div < 3)
+        throw std::invalid_argument("Invalid sphere resolution");
 
-    for (double lat = 0; lat <= M_PI; lat += lat_res)
+    int const stride = lon_div + 1;
+
+    std::vector<Vertex> mesh((lat_div + 1) * stride);
+
+    double const lat_res = M_PI / lat_div;
+    double const lon_res = 2.0 * M_PI / lon_div;
+
+    for (int i = 0; i <= lat_div; ++i)
     {
-        int lon_idx {0};
-        for (double lon = 0; lon < 2*M_PI; lon += lon_res)
-        { 
-            x = rx*sin(lat)*cos(lon);
-            y = ry*sin(lat)*sin(lon);
-            z = rz*cos(lat);
-            mesh[lat_idx*lon_div+lon_idx] = {x,y,z};
-            lon_idx++;
+        double const lat = i * lat_res;
+
+        for (int j = 0; j <= lon_div; ++j)
+        {
+            double const lon = j * lon_res;
+
+            double const x = std::sin(lat) * std::cos(lon);
+            double const y = std::sin(lat) * std::sin(lon);
+            double const z = std::cos(lat);
+
+            mesh[i * stride + j] = {x, y, z};
         }
-        lat_idx++;
     }
+
     return mesh;
 }
 
-std::vector<Vertex> mesh_to_vertices(std::vector<Vertex> &mesh, int const lat_div, int const lon_div)
-{
-    std::vector<Vertex> vertices;
-    int triangle_idx = 0;
 
-    // Create internal quads
-    for (int lat_idx = 1; lat_idx < lat_div-1; lat_idx++) //All except poles
+std::vector<Vertex> mesh_to_vertices(std::vector<Vertex> const& mesh, int const lat_div, int const lon_div) {
+    int const stride = lon_div + 1;
+
+    if (lat_div < 2 || lon_div < 3 ||
+        mesh.size() != static_cast<std::size_t>((lat_div + 1) * stride))
     {
-        for (int lon_idx = 0; lon_idx < lon_div; lon_idx++)
+        throw std::invalid_argument("Invalid sphere mesh");
+    }
+
+    std::vector<Vertex> vertices;
+    vertices.reserve( static_cast<std::size_t>(lat_div) * lon_div * 6 * 2);
+
+    auto add_vertex = [&vertices](Vertex const& position)
+    {
+        // On a unit sphere, the normalized position is the surface normal.
+        glm::vec3 normal = glm::normalize(glm::vec3(position.x, position.y, position.z));
+        vertices.push_back(position);
+        vertices.push_back({normal.x, normal.y, normal.z});
+    };
+
+    auto add_triangle = [&add_vertex](
+        Vertex const& a,
+        Vertex const& b,
+        Vertex const& c)
+    {
+        add_vertex(a);
+        add_vertex(b);
+        add_vertex(c);
+    };
+
+    for (int i = 0; i < lat_div; ++i)
+    {
+        for (int j = 0; j < lon_div; ++j)
         {
-            Quad quad = {mesh[lat_idx*lon_div+lon_idx],
-                        mesh[lat_idx*lon_div+(lon_idx+1)%(lon_div)],
-                        mesh[(lat_idx+1)*lon_div+lon_idx],
-                        mesh[(lat_idx+1)*lon_div+(lon_idx+1)%(lon_div)]};
-            
-            // Convert quad to triangles and add them to vertex vector
-            std::vector<Vertex> triangles_vertices = quad_to_vertices(quad);
-            vertices.insert(vertices.end(), triangles_vertices.begin(), triangles_vertices.end());
+            Vertex const& top_left =
+                mesh[i * stride + j];
+
+            Vertex const& top_right =
+                mesh[i * stride + j + 1];
+
+            Vertex const& bottom_left =
+                mesh[(i + 1) * stride + j];
+
+            Vertex const& bottom_right =
+                mesh[(i + 1) * stride + j + 1];
+
+            // Skip degenerate triangles at the north and south poles.
+            if (i != 0)
+                add_triangle(top_left, bottom_left, top_right);
+
+            if (i != lat_div - 1)
+                add_triangle(top_right, bottom_left, bottom_right);
         }
     }
 
-    // Take care of poles
-    int lat_idx = 1; //north pole
-    for (int lon_idx = 0; lon_idx < lon_div; lon_idx++)
-    {
-        std::vector<Vertex> triangle_vertices = {mesh[lat_idx*lon_div+lon_idx],
-                                        mesh[lat_idx*lon_div+(lon_idx+1)%lon_div],
-                                        mesh[(lat_idx-1)*lon_div+lon_idx]};
-        Vertex normal = calculate_triangle_normal(triangle_vertices);
-
-        std::vector<Vertex> vertices_normal_paired = pair_vertices_and_normal(triangle_vertices,normal);
-
-        vertices.insert(vertices.end(), vertices_normal_paired.begin(), vertices_normal_paired.end());
-    }
-
-    lat_idx = lat_div; //south pole
-    for (int lon_idx = 0; lon_idx < lon_div; lon_idx++)
-    {
-        std::vector<Vertex> triangle_vertices = {mesh[(lat_idx-1)*lon_div+lon_idx],
-                                        mesh[(lat_idx-1)*lon_div+(lon_idx+1)%lon_div],
-                                        mesh[lat_idx*lon_div+lon_idx]};
-        Vertex normal = calculate_triangle_normal(triangle_vertices);
-
-        std::vector<Vertex> vertices_normal_paired = pair_vertices_and_normal(triangle_vertices,normal);
-
-        vertices.insert(vertices.end(), vertices_normal_paired.begin(), vertices_normal_paired.end());
-    }
-    
     return vertices;
 }
 
-std::vector<Vertex> quad_to_vertices(Quad quad)
-{
-    std::vector<Vertex> vertices; //two triangles of 3 vertices each + 1 normal vectors for each triangle vertex
-    
-    std::vector<Vertex> first_triangle = {quad.topleft, quad.botright, quad.botleft};
-    Vertex normal_first_triangle = calculate_triangle_normal(first_triangle);
-    std::vector<Vertex> vertices_paired = pair_vertices_and_normal(first_triangle, normal_first_triangle);
-    vertices.insert(vertices.end(),vertices_paired.begin(), vertices_paired.end());
+Vertex calculate_triangle_normal(std::vector<Vertex> const& triangle) {
+    if (triangle.size() != 3)
+        throw std::invalid_argument("Triangle must contain 3 vertices");
 
-    std::vector<Vertex> second_triangle = {quad.topleft, quad.topright, quad.botright};
-    Vertex normal_second_triangle = calculate_triangle_normal(second_triangle);
-    vertices_paired = pair_vertices_and_normal(second_triangle, normal_second_triangle);
-    vertices.insert(vertices.end(),vertices_paired.begin(), vertices_paired.end());
+    glm::vec3 a(triangle[0].x, triangle[0].y, triangle[0].z);
+    glm::vec3 b(triangle[1].x, triangle[1].y, triangle[1].z);
+    glm::vec3 c(triangle[2].x, triangle[2].y, triangle[2].z);
 
-    return vertices;
+    glm::vec3 normal = glm::normalize(
+        glm::cross(b - a, c - a)
+    );
+
+    return {normal.x, normal.y, normal.z};
 }
 
-Vertex calculate_triangle_normal(std::vector<Vertex> triangle)
-{
-    glm::vec3 v1 = glm::vec3(triangle[1].x,triangle[1].y,triangle[1].z) -
-                    glm::vec3(triangle[0].x,triangle[0].y,triangle[0].z);
-    glm::vec3 v2 = glm::vec3(triangle[2].x,triangle[2].y,triangle[2].z) -
-                    glm::vec3(triangle[0].x,triangle[0].y,triangle[0].z);
+std::vector<Vertex> pair_vertices_and_normal(std::vector<Vertex> const& vertices, Vertex const& normal) {
+    std::vector<Vertex> result;
+    result.reserve(vertices.size() * 2);
 
-    glm::vec3 n = glm::normalize(glm::cross(v2,v1));
-    Vertex normal = {n.x,n.y,n.z};
-    
-    return normal;
-}
-
-std::vector<Vertex> pair_vertices_and_normal(std::vector<Vertex> v, Vertex normal)
-{
-    std::vector <Vertex> vertices(v.size()*2);
-
-    for (int i = 0; i < vertices.size(); i+=2)
+    for (Vertex const& vertex : vertices)
     {
-        vertices[i] = v[i/2];
-        vertices[i+1] = normal;
+        result.push_back(vertex);
+        result.push_back(normal);
     }
 
-    return vertices;
+    return result;
 }

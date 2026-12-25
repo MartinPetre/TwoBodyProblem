@@ -18,6 +18,12 @@ struct Cartesian {
     double y;
 };
 
+enum Follow {
+    planet,
+    star,
+    nothing
+};
+
 // Function declarations
 Cartesian polar_to_cartesian(Polar* p);
 Vertex cartesian_to_vertex(Cartesian coords);
@@ -28,13 +34,21 @@ void update_camera_position();
 void reset_camera();
 void move_camera(GLFWwindow *window);
 
+std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign);
+
 // Camera
 Camera camera(glm::vec3(0.0f,0.0f,50.0f),
             glm::vec3(0.0f,0.0f,0.0f));
-double pitch {0};
+double pitch {89};
 double yaw {0};
 double x_prev, y_prev;
 bool first_camera_move {true};    
+glm::vec3 camera_origin;
+Follow camera_follow{nothing};
+
+Cartesian c_coords;
+Cartesian c_coords_1;
+Cartesian c_coords_2;
 
 int main()
 {
@@ -46,9 +60,11 @@ int main()
     std::vector<Vertex> trail_vertices;
 
     Body planet{sphere_vertices};
-    Body sun{sphere_vertices};
-    Body trail{trail_vertices};
-    sun.VBO = planet.VBO;
+    Body star{sphere_vertices};
+    Body trail_1{trail_vertices};
+    Body trail_2{trail_vertices};
+    Body trail_r{trail_vertices};
+    star.VBO = planet.VBO;
 
     // Initialize glfw
     GLFWwindow* window = init_glfw();
@@ -56,8 +72,10 @@ int main()
     // Initialize bodies
     glEnable(GL_DEPTH_TEST);
     initialize_planet(planet);
-    initialize_sun(sun);
-    initialize_trail(trail);
+    initialize_star(star);
+    initialize_trail(trail_1);
+    initialize_trail(trail_2);
+    initialize_trail(trail_r);
     
     // Configure shaders
     Shader planet_shader("../src/shader.vs", "../src/shader.fs");
@@ -66,12 +84,12 @@ int main()
 
     // Always working with canonical units
     double M{1};
-    double m{0.01};
+    double m{0.5};
     double mu{G*(M+m)};
     // Initial condition
     double r {2.0}; // initial relative distance [DU]
-    double phi {0}; // intial flight-path angle [rad]
-    double v {0.7}; // inital speed [1 DU/TU]
+    double phi {0.2}; // intial flight-path angle [rad]
+    double v {1.0}; // inital relative speed [1 DU/TU]
     double nu_dot = v*cos(phi)/r;
     
     double dt = 0.1; // TU
@@ -86,9 +104,9 @@ int main()
     std::cout << "Eccentricity of orbit: " << ecc <<'\n';
 
     Polar p_coords = {nu, r};
-    Cartesian c_coords = polar_to_cartesian(&p_coords);
-    Cartesian c_coords_1 = {-m/(m+M)*c_coords.x, -m/(m+M)*c_coords.y};
-    Cartesian c_coords_2 = {M/(m+M)*c_coords.x, M/(m+M)*c_coords.y};
+    c_coords = polar_to_cartesian(&p_coords);
+    c_coords_1 = {-m/(m+M)*c_coords.x, -m/(m+M)*c_coords.y};
+    c_coords_2 = {M/(m+M)*c_coords.x, M/(m+M)*c_coords.y};
 
     //callbacks
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
@@ -128,40 +146,79 @@ int main()
         glBindVertexArray(planet.VAO);
         glDrawArrays(GL_TRIANGLES, 0, planet.vertices.size()/2);
 
-        // Sun //
+        // star //
         // Create transformations
-        glm::mat4 models = glm::mat4(1.0f); // make sure to initialize matrix to identity matrix first
-        models = glm::translate(models, glm::vec3(coords_to_scr_factor*c_coords_1.x,
+        glm::mat4 model_1 = glm::mat4(1.0f); // make sure to initialize matrix to identity matrix first
+        model_1 = glm::translate(model_1, glm::vec3(coords_to_scr_factor*c_coords_1.x,
                                                 0, coords_to_scr_factor*c_coords_1.y));
-        models = glm::scale(models, glm::vec3(2.0f));
+        model_1 = glm::scale(model_1, glm::vec3(1.2f));
         // render
         light_shader.use();
-        glm::vec3 sun_color = glm::vec3(1.0f, 0.96f, 0.9f);
-        light_shader.setVec3("lightColor", sun_color);
-        light_shader.setMat4("model", models);
+        glm::vec3 star_color = glm::vec3(1.0f, 0.96f, 0.9f);
+        light_shader.setVec3("lightColor", star_color);
+        light_shader.setMat4("model", model_1);
         light_shader.setMat4("view", view);
         light_shader.setMat4("projection", projection);
-        glBindVertexArray(sun.VAO);
-        glDrawArrays(GL_TRIANGLES, 0, sun.vertices.size()/2);
+        glBindVertexArray(star.VAO);
+        glDrawArrays(GL_TRIANGLES, 0, star.vertices.size()/2);
 
-        // Body 2 trail
-        update_trail(trail.vertices, cartesian_to_vertex(c_coords_2));
-        light_shader.use();
-        glm::vec3 trail_color = glm::vec3(0.0f, 0.0f, 1.0f);
-        light_shader.setVec3("lightColor", trail_color);
-        light_shader.setMat4("model", glm::mat4(1.0f));
-        light_shader.setMat4("view", view);
-        light_shader.setMat4("projection", projection);
-        glBindVertexArray(trail.VAO);
-        glBindBuffer(GL_ARRAY_BUFFER, trail.VBO);
-        glBufferSubData(
-            GL_ARRAY_BUFFER,
-            0,
-            trail.vertices.size() * sizeof(Vertex),
-            trail.vertices.data()
-        );
-        glDrawArrays(GL_LINE_STRIP,0,static_cast<GLsizei>(trail.vertices.size()));
-       
+        // Update trails
+        update_trail(trail_1.vertices, cartesian_to_vertex(c_coords_1));
+        update_trail(trail_2.vertices, cartesian_to_vertex(c_coords_2));
+        update_trail(trail_r.vertices, cartesian_to_vertex(c_coords));
+
+        // Star trail
+        if (camera_follow != Follow::star) {
+            Body trail;
+            if (camera_follow == Follow::planet) {
+                trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_2,-1);
+            }
+            else {
+                trail = trail_1;
+            }
+            light_shader.use();
+            glm::vec3 trail_color = glm::vec3(1.0f, 0.96f, 0.9f);
+            light_shader.setVec3("lightColor", trail_color);
+            light_shader.setMat4("model", glm::mat4(1.0f));
+            light_shader.setMat4("view", view);
+            light_shader.setMat4("projection", projection);
+            glBindVertexArray(trail_r.VAO);
+            glBindBuffer(GL_ARRAY_BUFFER, trail_r.VBO);
+            glBufferSubData(
+                GL_ARRAY_BUFFER,
+                0,
+                trail.vertices.size() * sizeof(Vertex),
+                trail.vertices.data()
+            );
+            glDrawArrays(GL_LINE_STRIP,0,static_cast<GLsizei>(trail.vertices.size()));
+        }
+        
+        // Planet trail
+        if (camera_follow != Follow::planet) {
+            Body trail;
+            if (camera_follow == Follow::star) {
+                trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_1,1);
+            }
+            else {
+                trail = trail_2;
+            }
+            light_shader.use();
+            glm::vec3 trail_color = glm::vec3(0.18f, 0.25f, 0.45f);
+            light_shader.setVec3("lightColor", trail_color);
+            light_shader.setMat4("model", glm::mat4(1.0f));
+            light_shader.setMat4("view", view);
+            light_shader.setMat4("projection", projection);
+            glBindVertexArray(trail_r.VAO);
+            glBindBuffer(GL_ARRAY_BUFFER, trail_r.VBO);
+            glBufferSubData(
+                GL_ARRAY_BUFFER,
+                0,
+                trail.vertices.size() * sizeof(Vertex),
+                trail.vertices.data()
+            );
+            glDrawArrays(GL_LINE_STRIP,0,static_cast<GLsizei>(trail.vertices.size()));
+        }
+
         // Astrodynamics
         nu = nu + dt*nu_dot;
         r = p/(1+ecc*cos(nu));
@@ -182,7 +239,8 @@ int main()
     // optional: de-allocate all resources once they've outlived their purpose:
     // ------------------------------------------------------------------------
     glDeleteBuffers(1, &planet.VBO);
-    glDeleteBuffers(1, &trail.VBO);
+    glDeleteBuffers(1, &trail_1.VBO);
+    glDeleteBuffers(1, &trail_2.VBO);
 
     // glfw: terminate, clearing all previously allocated GLFW resources.
     // ------------------------------------------------------------------
@@ -223,19 +281,33 @@ void processInput(GLFWwindow *window)
 
 void update_camera_position()
 {
-    camera.position = {
+    switch (camera_follow) {
+        case (Follow::nothing):
+            camera_origin = glm::vec3(0.0f, 0.0f, 0.0f);
+            break;
+        case (Follow::planet):
+            camera_origin = glm::vec3(coords_to_scr_factor*c_coords_2.x,
+                                      0, coords_to_scr_factor*c_coords_2.y);
+            break;
+        case (Follow::star):
+            camera_origin = glm::vec3(coords_to_scr_factor*c_coords_1.x,
+                                      0, coords_to_scr_factor*c_coords_1.y);
+            break;
+    };
+
+    camera.position = camera_origin + glm::vec3(
         camera.distance*sin(yaw*M_PI/180)*cos(pitch*M_PI/180),
         camera.distance*sin(pitch*M_PI/180),
         camera.distance*cos(yaw*M_PI/180)*cos(pitch*M_PI/180)
-    };
+    );
 
-    camera.updateView();
+    camera.updateView(camera_origin);
 }
 
 void reset_camera()
 {
     yaw = 0;
-    pitch = 0;
+    pitch = 89;
     update_camera_position();
 }
 
@@ -255,10 +327,10 @@ void move_camera(GLFWwindow *window)
     pitch = std::clamp(pitch, -89.0, 89.0);
 
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-        delta_x = 1;
+        delta_x = -1;
     }
     else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-        delta_x = -1;
+        delta_x = 1;
     }
     yaw += sensitivity*delta_x;
 
@@ -270,6 +342,16 @@ void move_camera(GLFWwindow *window)
     }
     camera.distance = std::clamp(camera.distance, 10.0, 100.0);
 
+    if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) {
+        camera_follow = planet;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS) {
+        camera_follow = star;
+    }
+    else if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) {
+        camera_follow = nothing;
+    }
+    
     update_camera_position();   
 }
 
@@ -279,4 +361,14 @@ Vertex cartesian_to_vertex(Cartesian coords) {
     vertex.y = 0;
     vertex.z = coords_to_scr_factor*coords.y;
     return vertex;
+}
+
+std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign) {
+    std::vector<Vertex> relative_trail = trail;
+    for (int i = 0; i < trail.size(); i++) {
+        relative_trail[i] = {sign*relative_trail[i].x + cartesian_to_vertex(c_coords_x).x,
+            sign*relative_trail[i].y + cartesian_to_vertex(c_coords_x).y,
+            sign*relative_trail[i].z + cartesian_to_vertex(c_coords_x).z};
+    }
+    return relative_trail;
 }

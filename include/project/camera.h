@@ -15,7 +15,7 @@ class Camera
         double distance;
 
         Camera(glm::vec3 p, glm::vec3 t);
-        void updateView();
+        void updateView(glm::vec3 target);
 };
 
 Camera::Camera(glm::vec3 p, glm::vec3 t)
@@ -29,7 +29,7 @@ Camera::Camera(glm::vec3 p, glm::vec3 t)
     view = glm::lookAt(position, position + direction, up);
 }
 
-void Camera::updateView()
+void Camera::updateView(glm::vec3 target)
 {
     direction = glm::normalize(target - position);
    // distance = glm::length(direction);
