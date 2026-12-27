@@ -30,6 +30,7 @@ class Simulator
     public:
         double h;
         Solver solver; // Default RK4
+        std::string solver_name;
 
         State step(State state);
         State rk4(State (*f)(State), State state);

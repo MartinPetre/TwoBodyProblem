@@ -1,6 +1,7 @@
 #include <cmath>
 #include <iostream>
 #include <algorithm>
+
 #include "project/init.h"
 #include "project/rendering.h"
 #include "project/camera.h"
@@ -8,6 +9,7 @@
 #include "project/trail.h"
 #include "project/general.h"
 #include "project/simulator.h"
+#include "project/text_renderer.h"
 
 void processInput(GLFWwindow *window);
 void update_camera_position();
@@ -46,11 +48,16 @@ int main(int argc, char* argv[])
     Body trail_r{trail_vertices};
     Body trail_num_1{trail_vertices};
     Body trail_num_2{trail_vertices};
+    Body text;
     star.VBO = planet.VBO;
-
+    
     // Initialize glfw
     GLFWwindow* window = init_glfw();
-    
+
+    // Characters
+    std::map <char, Character> Characters;
+    load_characters(Characters);
+
     // Initialize bodies
     glEnable(GL_DEPTH_TEST);
     initialize_planet(planet);
@@ -83,23 +90,21 @@ int main(int argc, char* argv[])
     Shader planet_shader("../src/shader.vs", "../src/shader.fs");
     Shader light_shader("../src/light.vs", "../src/light.fs");
     
+    Shader text_shader("../src/text.vs", "../src/text.fs");
+    configure_font_shader(text_shader, text.VBO, text.VAO);
+
     // Initial condition
     double r {2.0}; // initial relative distance [DU]
     double phi {0.2}; // intial flight-path angle [rad]
     double v {1.0}; // inital relative speed [1 DU/TU]
     double nu_dot = v*cos(phi)/r;
-    
     double dt = 0.1; // TU
-
     double const h {r*v*cos(phi)}; // specific angular momentum
     double const p {h*h/mu};
     double const E {v*v/2 - mu/r};
     double const ecc {sqrt(1+2*E*h*h/(mu*mu))};
-    
     double nu = calculate_polar_angle(p, r, ecc);
-
     std::cout << "Eccentricity of orbit: " << ecc <<'\n';
-
     Polar p_coords = {nu, r};
     c_coords = polar_to_cartesian(&p_coords);
     c_coords_1 = {-m/(m+M)*c_coords.x, -m/(m+M)*c_coords.y};
@@ -111,12 +116,13 @@ int main(int argc, char* argv[])
     Cartesian c_coords_2_num;
     Cartesian c_coords_1_num;
     Simulator sim;
+    std::string solver_choice;
 
     if (argc < 2 || argv[1][0] == '\0') {
         use_sim = false;
     }
     else {
-        std::string solver_choice = argv[1];
+        solver_choice = argv[1];
 
         if (solver_choice != "RK4" &&
             solver_choice != "EF" &&
@@ -143,7 +149,6 @@ int main(int argc, char* argv[])
     //callbacks
     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
-    int step = 0;
     // render loop
     // -----------
     while (!glfwWindowShouldClose(window))
@@ -170,15 +175,6 @@ int main(int argc, char* argv[])
         glm::dvec3 star_color = glm::dvec3(0.8f, 0.8f, 1.0f);
         light_shader.setVec3("lightColor", star_color);
         render_static(light_shader, star, camera, transform, cartesian_to_screen_position(c_coords_1));
-
-        // Star trail
-        if (camera_follow != Follow::star) {
-            Body trail = trail_1;
-            if (camera_follow == Follow::planet) {
-                trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_2,-1);
-            }
-            render_dynamic(light_shader, trail, transform, glm::dvec3(1.0f, 0.96f, 0.9f));
-        }
         
         // Planet trail
         if (camera_follow != Follow::planet) {
@@ -187,6 +183,15 @@ int main(int argc, char* argv[])
                 trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_1,1);
             }
             render_dynamic(light_shader, trail, transform, glm::dvec3(earth.ambient));
+        }
+
+        // Star trail
+        if (camera_follow != Follow::star) {
+            Body trail = trail_1;
+            if (camera_follow == Follow::planet) {
+                trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_2,-1);
+            }
+            render_dynamic(light_shader, trail, transform, glm::dvec3(star_color));
         }
 
         // Numerical Planet //
@@ -208,8 +213,14 @@ int main(int argc, char* argv[])
         if (use_sim) {
             if (camera_follow == Follow::nothing) {
                 render_dynamic(light_shader, trail_num_2, transform, glm::dvec3(mars.ambient));
-                render_dynamic(light_shader, trail_num_1, transform, glm::dvec3(mars.ambient));
+                render_dynamic(light_shader, trail_num_1, transform, glm::dvec3(star_color));
             }
+        }
+
+        // Render text
+        if (use_sim) {
+            render_text(text_shader,"Analytical",0.03*SCR_WIDTH, 0.9*SCR_HEIGHT, 0.8f, glm::vec3(0.5f,0.5,1.0f), Characters, text.VAO, text.VBO);
+            render_text(text_shader, sim.solver_name,0.03*SCR_WIDTH, 0.82*SCR_HEIGHT, 0.8f, glm::vec3(1.0f,0.5,0.5f), Characters, text.VAO, text.VBO);
         }
 
         // Astrodynamics

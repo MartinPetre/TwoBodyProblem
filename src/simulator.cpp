@@ -3,12 +3,18 @@
 
 void Simulator::set_solver(const std::string &solver_choice, double dt) {
     h = dt;
-    if (solver_choice == "RK4")
+    if (solver_choice == "RK4") {
         solver = Solver::RK4;
-    else if (solver_choice == "EF")
+        solver_name = "Fourth-order Runge-Kutta";
+    }
+    else if (solver_choice == "EF") {
         solver = Solver::EF;
-    else if (solver_choice == "SE")
+        solver_name = "Euler Forward";
+    }
+    else if (solver_choice == "SE") {
         solver = Solver::SE;
+        solver_name = "Symplectic Euler";
+    }
 }
 
 State Simulator::step(State state) {
@@ -20,7 +26,7 @@ State Simulator::step(State state) {
         case (Solver::SE):
             return symplectic_euler(relative_dynamics, state);
         default:
-            break;
+            throw std::invalid_argument("Unknown solver");
     }
 }
 

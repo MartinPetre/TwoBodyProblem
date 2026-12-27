@@ -14,6 +14,7 @@ add_executable(TwoBodyProblem
     src/camera.cpp
     src/rendering.cpp
     src/simulator.cpp
+    src/text_renderer.cpp
 )
 
 target_include_directories(TwoBodyProblem PRIVATE
@@ -21,11 +22,12 @@ target_include_directories(TwoBodyProblem PRIVATE
 )
 
 find_package(glfw3 REQUIRED)
+find_package(Freetype REQUIRED)
 
-target_link_libraries(TwoBodyProblem
-    PRIVATE
+target_link_libraries(TwoBodyProblem PRIVATE
     glfw
     GL
     dl
     pthread
+    Freetype::Freetype
 )
