@@ -13,6 +13,7 @@ add_executable(TwoBodyProblem
     src/general.cpp
     src/camera.cpp
     src/rendering.cpp
+    src/simulator.cpp
 )
 
 target_include_directories(TwoBodyProblem PRIVATE

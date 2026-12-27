@@ -10,8 +10,16 @@ Vertex cartesian_to_vertex(Cartesian coords) {
     return vertex;
 }
 
-glm::vec3 cartesian_to_glmvec3(Cartesian coords) {
-    glm::vec3 vector;
+glm::dvec3 cartesian_to_glmvec3(Cartesian coords) {
+    glm::dvec3 vector;
+    vector.x = coords.x;
+    vector.y = 0;
+    vector.z = coords.y;
+    return vector;
+}
+
+glm::dvec3 cartesian_to_screen_position(Cartesian coords) {
+    glm::dvec3 vector;
     vector.x = coords_to_scr_factor*coords.x;
     vector.y = 0;
     vector.z = coords_to_scr_factor*coords.y;

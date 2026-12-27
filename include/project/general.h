@@ -26,5 +26,6 @@ struct Transform {
 // Function declarations
 Cartesian polar_to_cartesian(Polar* p);
 Vertex cartesian_to_vertex(Cartesian coords);
-glm::vec3 cartesian_to_glmvec3(Cartesian coords);
+glm::dvec3 cartesian_to_glmvec3(Cartesian coords);
+glm::dvec3 cartesian_to_screen_position(Cartesian coords);
 double calculate_polar_angle(double p, double r, double ecc);
