@@ -1,6 +1,7 @@
 #pragma once
 
-#include "project/sphere.h"
+#include "project/types.h"
+#include <vector>
 
 const int trail_length{75};
 

@@ -1,13 +1,10 @@
 #pragma once
 
+#include <glm/glm.hpp>
 #include <ft2build.h>
 #include FT_FREETYPE_H
+#include <shader/shader_m.h>
 #include <map>
-#include <iomanip>
-#include <sstream>
-
-#include "project/init.h"
-#include "project/rendering.h"
 
 // For saving loaded ascii symbols
 struct Character {

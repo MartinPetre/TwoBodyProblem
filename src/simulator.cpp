@@ -1,6 +1,7 @@
 #include "project/simulator.h"
-#include "project/init.h"
+
 #include "project/orbit.h"
+#include <stdexcept>
 
 void Simulator::set_solver(const std::string &solver_choice, double dt) {
     h = dt;

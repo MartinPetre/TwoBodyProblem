@@ -1,7 +1,9 @@
 #pragma once
-
 #include <glm/glm.hpp>
-#include "project/general.h"
+
+#include "project/types.h"
+
+struct GLFWwindow;
 
 class Camera
 {

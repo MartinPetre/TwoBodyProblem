@@ -1,5 +1,6 @@
 #include "project/orbit.h"
 #include <algorithm>
+#include <iostream>
 
 void Orbit::step_astrodynamics() {
     // Astrodynamics
@@ -16,9 +17,9 @@ void Orbit::step_astrodynamics() {
 
 Orbit::Orbit() {
     // Initial condition of relative dynamics
-    r = 2.0; // initial relative distance [DU]
-    phi = 0.2; // intial flight-path angle [rad]
-    v = 1.0; // inital relative speed [1 DU/TU]
+    r = 2.5; // initial relative distance [DU]
+    phi = 0.3; // intial flight-path angle [rad]
+    v = 0.8; // inital relative speed [1 DU/TU]
     
     nu_dot = v*cos(phi)/r;
     dt = 0.1; // TU

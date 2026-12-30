@@ -1,5 +1,10 @@
 #include "project/text_renderer.h"
 
+#include <glm/ext/matrix_clip_space.hpp>
+#include "project/rendering.h"
+#include <glm/gtc/type_ptr.hpp>
+#include "project/general.h"
+
 void configure_font_shader(Shader &shader, unsigned int &VBO, unsigned int &VAO)
 {
     // Initialize font

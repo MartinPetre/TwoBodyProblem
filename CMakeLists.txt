@@ -7,7 +7,6 @@ set(CMAKE_CXX_STANDARD 17)
 add_executable(TwoBodyProblem
     src/main.cpp
     src/glad.c
-    src/init.cpp
     src/sphere.cpp
     src/trail.cpp
     src/general.cpp

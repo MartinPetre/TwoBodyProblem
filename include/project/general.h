@@ -1,27 +1,11 @@
 #pragma once
-#include "project/sphere.h"
-#include "project/init.h"
 
-struct Polar {
-    double angle;
-    double radius;
-};
+#include "project/types.h"
 
-struct Cartesian {
-    double x;
-    double y;
-};
-
-enum Follow {
-    planet,
-    star,
-    nothing
-};
-
-struct Transform {
-    glm::mat4 view;
-    glm::mat4 projection;
-};
+// window size
+const unsigned int SCR_WIDTH = 1280;
+const unsigned int SCR_HEIGHT = 720;
+const double coords_to_scr_factor = 5;
 
 // Function declarations
 Cartesian polar_to_cartesian(Polar* p);

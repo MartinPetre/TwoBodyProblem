@@ -1,8 +1,12 @@
 #include <cmath>
 #include <iostream>
 #include <algorithm>
+#include <glad/glad.h>
+#include <GLFW/glfw3.h>
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
-#include "project/init.h"
+#include "project/types.h"
 #include "project/rendering.h"
 #include "project/camera.h"
 #include "project/sphere.h"
@@ -23,7 +27,8 @@ int main(int argc, char* argv[])
     // Create vertices
     int lat_div = 50;
     int lon_div = 100;
-    std::vector<Vertex> sphere_mesh = create_unit_sphere_mesh(lat_div, lon_div);
+    std::vector<Vertex> sphere_mesh;
+    sphere_mesh = create_unit_sphere_mesh(lat_div, lon_div);
     std::vector<Vertex> sphere_vertices = mesh_to_vertices(sphere_mesh, lat_div, lon_div);
     std::vector<Vertex> trail_vertices;
 
@@ -57,21 +62,6 @@ int main(int argc, char* argv[])
     
     // General transform
     Transform transform;
-
-    // Planet materials
-    Material earth = {
-        glm::dvec3{0.18f, 0.25f, 0.45f},
-        glm::dvec3{0.35f, 0.55f, 0.95f},
-        glm::dvec3{0.15f, 0.20f, 0.30f},
-        32.0f
-    };
-
-    Material mars = {
-        {0.45f, 0.15f, 0.08f},
-        {0.85f, 0.25f, 0.12f},
-        {0.25f, 0.20f, 0.18f},
-        16.0f
-    };
 
     // Configure shaders
     Shader planet_shader("../src/shaders/shader.vs", "../src/shaders/shader.fs");
@@ -127,7 +117,7 @@ int main(int argc, char* argv[])
         processInput(window, camera, orbit);
     
         // render
-        glClearColor(0.03f, 0.05f, 0.05f, 1.0f);
+        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // also clear the depth buffer now!
 
         // General Transformation

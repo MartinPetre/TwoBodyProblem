@@ -2,7 +2,6 @@
 
 #include <glm/glm.hpp>
 #include <string>
-#include "project/orbit.h"
 
 struct State {
     glm::dvec3 p, v;

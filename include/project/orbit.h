@@ -22,5 +22,5 @@ class Orbit
 
 const double G {1}; //Gravitational constant in canonical units [DU^3/(TU*Msun)]
 const double M{1};
-const double m{0.5};
+const double m{0.3};
 const double mu{G*(M+m)};

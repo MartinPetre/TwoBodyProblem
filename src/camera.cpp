@@ -1,6 +1,7 @@
 #include "project/camera.h"
+
 #include <glm/gtc/matrix_transform.hpp>
-#include "project/init.h"
+#include <GLFW/glfw3.h>
 #include <algorithm>
 
 Camera::Camera(glm::dvec3 p, glm::dvec3 t)

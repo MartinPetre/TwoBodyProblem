@@ -1,10 +1,10 @@
 
 #include <project/sphere.h>
-#include "project/init.h"
 
 #include <cmath>
 #include <stdexcept>
 #include <vector>
+#include "project/types.h"
 
 std::vector<Vertex> create_unit_sphere_mesh(int const lat_div,int const lon_div) {
     if (lat_div < 2 || lon_div < 3)

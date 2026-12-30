@@ -3,19 +3,7 @@
 #include <cmath>
 #include <iostream>
 #include <vector>
-
-struct Vertex{
-    double x;
-    double y;
-    double z;
-};
-
-struct Quad{
-    Vertex topleft;
-    Vertex topright;
-    Vertex botleft;
-    Vertex botright;
-};
+#include "project/types.h"
 
 std::vector<Vertex> create_unit_sphere_mesh(int lat_div, int lon_div);
 std::vector<Vertex> mesh_to_vertices(std::vector<Vertex> const& mesh, int lat_div, int lon_div);
