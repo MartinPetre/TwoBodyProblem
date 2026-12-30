@@ -42,3 +42,13 @@ double calculate_polar_angle(double p, double r, double ecc)
     else
         return acos(std::clamp((p/r - 1.0)/ecc, -1.0, 1.0)); //clamp due to floating point error causing cos(-1.00...001) = nan
 }
+
+std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign) {
+    std::vector<Vertex> relative_trail = trail;
+    for (int i = 0; i < trail.size(); i++) {
+        relative_trail[i] = {sign*relative_trail[i].x + cartesian_to_vertex(c_coords_x).x,
+            sign*relative_trail[i].y + cartesian_to_vertex(c_coords_x).y,
+            sign*relative_trail[i].z + cartesian_to_vertex(c_coords_x).z};
+    }
+    return relative_trail;
+}

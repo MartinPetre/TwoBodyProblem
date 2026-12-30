@@ -7,6 +7,7 @@ Camera::Camera(glm::dvec3 p, glm::dvec3 t)
 {
     pitch = 89.9;
     yaw = 0;
+    follow = Follow::nothing;
 
     position = p;
     target = t;

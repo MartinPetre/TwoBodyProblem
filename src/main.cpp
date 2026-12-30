@@ -13,7 +13,6 @@
 #include "project/orbit.h"
 
 void processInput(GLFWwindow *window, Camera& camera, Orbit orbit);
-std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign);
 
 int main(int argc, char* argv[])
 {
@@ -28,6 +27,7 @@ int main(int argc, char* argv[])
     std::vector<Vertex> sphere_vertices = mesh_to_vertices(sphere_mesh, lat_div, lon_div);
     std::vector<Vertex> trail_vertices;
 
+    // Construct vertices and VAO/VBO for the bodies
     Body planet{sphere_vertices};
     Body star{sphere_vertices};
     Body trail_1{trail_vertices};
@@ -74,12 +74,13 @@ int main(int argc, char* argv[])
     };
 
     // Configure shaders
-    Shader planet_shader("../src/shader.vs", "../src/shader.fs");
-    Shader light_shader("../src/light.vs", "../src/light.fs");
+    Shader planet_shader("../src/shaders/shader.vs", "../src/shaders/shader.fs");
+    Shader light_shader("../src/shaders/light.vs", "../src/shaders/light.fs");
     
-    Shader text_shader("../src/text.vs", "../src/text.fs");
+    Shader text_shader("../src/shaders/text.vs", "../src/shaders/text.fs");
     configure_font_shader(text_shader, text.VBO, text.VAO);
 
+    // Create orbit object
     Orbit orbit;
 
     // Simulator
@@ -89,7 +90,6 @@ int main(int argc, char* argv[])
     Cartesian c_coords_1_num;
     Simulator sim;
     std::string solver_choice;
-
     if (argc < 2 || argv[1][0] == '\0') {
         use_sim = false;
     }
@@ -127,7 +127,7 @@ int main(int argc, char* argv[])
         processInput(window, camera, orbit);
     
         // render
-        glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+        glClearColor(0.03f, 0.05f, 0.05f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT); // also clear the depth buffer now!
 
         // General Transformation
@@ -164,37 +164,26 @@ int main(int argc, char* argv[])
             render_dynamic(light_shader, trail, transform, glm::dvec3(star_color));
         }
 
-        // Numerical Planet //
         if (use_sim) {
+            // Numerical Planet //
             configure_planet_material(planet_shader, mars);
             render_static(planet_shader, planet, camera, transform, cartesian_to_screen_position(c_coords_2_num));
             planet_shader.setVec3("lightPos", cartesian_to_screen_position(c_coords_1_num));
-        }
-
-        // Numerical star //
-        if (use_sim) {
+            // Numerical star //
             light_shader.use();
             glm::dvec3 star_color = glm::dvec3(1.0f, 0.8f, 0.8f);
             light_shader.setVec3("lightColor", star_color);
             render_static(light_shader, star, camera, transform, cartesian_to_screen_position(c_coords_1_num));
-        }
-            
-        // Numerical Planet/star trail
-        if (use_sim) {
+            // Numerical Planet/star trail
             if (camera.follow == Follow::nothing) {
                 render_dynamic(light_shader, trail_num_2, transform, glm::dvec3(mars.ambient));
                 render_dynamic(light_shader, trail_num_1, transform, glm::dvec3(star_color));
             }
-        }
-
-        // Render text
-        if (use_sim) {
+            // Render text
             render_text(text_shader,"Analytical",0.03*SCR_WIDTH, 0.9*SCR_HEIGHT, 0.8f, glm::vec3(0.5f,0.5,1.0f), Characters, text.VAO, text.VBO);
             render_text(text_shader, sim.solver_name,0.03*SCR_WIDTH, 0.82*SCR_HEIGHT, 0.8f, glm::vec3(1.0f,0.5,0.5f), Characters, text.VAO, text.VBO);
-        }
 
-        // Simulate
-        if (use_sim) {
+            // Simulate
             sim_state = sim.step(sim_state);
             // obtain absolute planet position
             c_coords_2_num = orbit.glmvec3_to_cartesian_absolute_pos_2(sim_state.p);
@@ -241,14 +230,4 @@ void processInput(GLFWwindow *window, Camera& camera, Orbit orbit)
 
     // Move Camera
     camera.move_camera_w_input(window, cartesian_to_screen_position(orbit.c_coords_2), cartesian_to_screen_position(orbit.c_coords_1));
-}
-
-std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign) {
-    std::vector<Vertex> relative_trail = trail;
-    for (int i = 0; i < trail.size(); i++) {
-        relative_trail[i] = {sign*relative_trail[i].x + cartesian_to_vertex(c_coords_x).x,
-            sign*relative_trail[i].y + cartesian_to_vertex(c_coords_x).y,
-            sign*relative_trail[i].z + cartesian_to_vertex(c_coords_x).z};
-    }
-    return relative_trail;
 }
