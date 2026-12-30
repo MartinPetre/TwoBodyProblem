@@ -15,6 +15,7 @@ add_executable(TwoBodyProblem
     src/rendering.cpp
     src/simulator.cpp
     src/text_renderer.cpp
+    src/orbit.cpp
 )
 
 target_include_directories(TwoBodyProblem PRIVATE

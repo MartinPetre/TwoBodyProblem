@@ -10,12 +10,10 @@
 #include "project/general.h"
 #include "project/simulator.h"
 #include "project/text_renderer.h"
+#include "project/orbit.h"
 
-void processInput(GLFWwindow *window, Camera& camera);
+void processInput(GLFWwindow *window, Camera& camera, Orbit orbit);
 std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign);
-Cartesian c_coords;
-Cartesian c_coords_1;
-Cartesian c_coords_2;
 
 int main(int argc, char* argv[])
 {
@@ -82,22 +80,7 @@ int main(int argc, char* argv[])
     Shader text_shader("../src/text.vs", "../src/text.fs");
     configure_font_shader(text_shader, text.VBO, text.VAO);
 
-    // Initial condition
-    double r {2.0}; // initial relative distance [DU]
-    double phi {0.2}; // intial flight-path angle [rad]
-    double v {1.0}; // inital relative speed [1 DU/TU]
-    double nu_dot = v*cos(phi)/r;
-    double dt = 0.1; // TU
-    double const h {r*v*cos(phi)}; // specific angular momentum
-    double const p {h*h/mu};
-    double const E {v*v/2 - mu/r};
-    double const ecc {sqrt(1+2*E*h*h/(mu*mu))};
-    double nu = calculate_polar_angle(p, r, ecc);
-    std::cout << "Eccentricity of orbit: " << ecc <<'\n';
-    Polar p_coords = {nu, r};
-    c_coords = polar_to_cartesian(&p_coords);
-    c_coords_1 = {-m/(m+M)*c_coords.x, -m/(m+M)*c_coords.y};
-    c_coords_2 = {M/(m+M)*c_coords.x, M/(m+M)*c_coords.y};
+    Orbit orbit;
 
     // Simulator
     bool use_sim;
@@ -119,20 +102,18 @@ int main(int argc, char* argv[])
             std::cerr << "Error: Invalid solver. Choose RK4, EF, or SE.\n";
             return 1;
         }
-
-        sim.set_solver(solver_choice, dt);
         use_sim = true;
-        sim.set_solver(solver_choice, dt);
+        sim.set_solver(solver_choice, orbit.dt);
         Cartesian c_vel = {
-            v*sin(phi)*cos(nu) - v*cos(phi)*sin(nu),
-            v*sin(phi)*sin(nu) + v*cos(phi)*cos(nu)
+            orbit.v*sin(orbit.phi)*cos(orbit.nu) - orbit.v*cos(orbit.phi)*sin(orbit.nu),
+            orbit.v*sin(orbit.phi)*sin(orbit.nu) + orbit.v*cos(orbit.phi)*cos(orbit.nu)
         };
         sim_state = {
-            glm::dvec3(cartesian_to_glmvec3(c_coords)),
+            glm::dvec3(cartesian_to_glmvec3(orbit.c_coords)),
             glm::dvec3(cartesian_to_glmvec3(c_vel))
         };
-        c_coords_2_num = {M/(m+M)*sim_state.p.x, M/(m+M)*sim_state.p.z};
-        c_coords_1_num = {-m/(m+M)*sim_state.p.x, -m/(m+M)*sim_state.p.z};
+        c_coords_2_num = orbit.glmvec3_to_cartesian_absolute_pos_2(sim_state.p);
+        c_coords_1_num = orbit.glmvec3_to_cartesian_absolute_pos_1(sim_state.p);
     }
 
     //callbacks
@@ -143,7 +124,7 @@ int main(int argc, char* argv[])
     while (!glfwWindowShouldClose(window))
     {
         // input
-        processInput(window, camera);
+        processInput(window, camera, orbit);
     
         // render
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -156,20 +137,20 @@ int main(int argc, char* argv[])
 
         // Planet//
         configure_planet_material(planet_shader, earth);
-        render_static(planet_shader, planet, camera, transform, cartesian_to_screen_position(c_coords_2));
-        planet_shader.setVec3("lightPos", cartesian_to_screen_position(c_coords_1));
+        render_static(planet_shader, planet, camera, transform, cartesian_to_screen_position(orbit.c_coords_2));
+        planet_shader.setVec3("lightPos", cartesian_to_screen_position(orbit.c_coords_1));
 
-        // star //
+        // Star //
         light_shader.use();
         glm::dvec3 star_color = glm::dvec3(0.8f, 0.8f, 1.0f);
         light_shader.setVec3("lightColor", star_color);
-        render_static(light_shader, star, camera, transform, cartesian_to_screen_position(c_coords_1));
+        render_static(light_shader, star, camera, transform, cartesian_to_screen_position(orbit.c_coords_1));
         
         // Planet trail
         if (camera.follow != Follow::planet) {
             Body trail = trail_2;
             if (camera.follow == Follow::star) {
-                trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_1,1);
+                trail.vertices = generate_relative_trail(trail_r.vertices,orbit.c_coords_1,1);
             }
             render_dynamic(light_shader, trail, transform, glm::dvec3(earth.ambient));
         }
@@ -178,7 +159,7 @@ int main(int argc, char* argv[])
         if (camera.follow != Follow::star) {
             Body trail = trail_1;
             if (camera.follow == Follow::planet) {
-                trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_2,-1);
+                trail.vertices = generate_relative_trail(trail_r.vertices,orbit.c_coords_2,-1);
             }
             render_dynamic(light_shader, trail, transform, glm::dvec3(star_color));
         }
@@ -212,31 +193,23 @@ int main(int argc, char* argv[])
             render_text(text_shader, sim.solver_name,0.03*SCR_WIDTH, 0.82*SCR_HEIGHT, 0.8f, glm::vec3(1.0f,0.5,0.5f), Characters, text.VAO, text.VBO);
         }
 
-        // Astrodynamics
-        nu = nu + dt*nu_dot;
-        r = p/(1+ecc*cos(nu));
-        v = sqrt(2*(E+mu/r));
-        phi = acos(std::clamp(h/(r*v), -1.0, 1.0));
-        nu_dot = v*cos(phi)/r;
-        p_coords = {nu, r};
-        c_coords = polar_to_cartesian(&p_coords);
-        c_coords_1 = {-m/(m+M)*c_coords.x, -m/(m+M)*c_coords.y};
-        c_coords_2 = {M/(m+M)*c_coords.x, M/(m+M)*c_coords.y};
-
         // Simulate
         if (use_sim) {
             sim_state = sim.step(sim_state);
             // obtain absolute planet position
-            c_coords_2_num = {M/(m+M)*sim_state.p.x, M/(m+M)*sim_state.p.z};
-            c_coords_1_num = {-m/(m+M)*sim_state.p.x, -m/(m+M)*sim_state.p.z};
+            c_coords_2_num = orbit.glmvec3_to_cartesian_absolute_pos_2(sim_state.p);
+            c_coords_1_num = orbit.glmvec3_to_cartesian_absolute_pos_1(sim_state.p);
             update_trail(trail_num_2.vertices, cartesian_to_vertex(c_coords_2_num));
             update_trail(trail_num_1.vertices, cartesian_to_vertex(c_coords_1_num));
         }
         
+        // Astrodynamics
+        orbit.step_astrodynamics();
+
         // Update trails
-        update_trail(trail_1.vertices, cartesian_to_vertex(c_coords_1));
-        update_trail(trail_2.vertices, cartesian_to_vertex(c_coords_2));
-        update_trail(trail_r.vertices, cartesian_to_vertex(c_coords));
+        update_trail(trail_1.vertices, cartesian_to_vertex(orbit.c_coords_1));
+        update_trail(trail_2.vertices, cartesian_to_vertex(orbit.c_coords_2));
+        update_trail(trail_r.vertices, cartesian_to_vertex(orbit.c_coords));
 
         // glfw: swap buffers and poll IO events (keys pressed/released)
         // -------------------------------------------------------------------------------
@@ -256,7 +229,7 @@ int main(int argc, char* argv[])
     return 0;
 }
 
-void processInput(GLFWwindow *window, Camera& camera)
+void processInput(GLFWwindow *window, Camera& camera, Orbit orbit)
 {
     // Exit cmd
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -267,7 +240,7 @@ void processInput(GLFWwindow *window, Camera& camera)
         camera.reset_camera();
 
     // Move Camera
-    camera.move_camera_w_input(window, cartesian_to_screen_position(c_coords_2), cartesian_to_screen_position(c_coords_1));
+    camera.move_camera_w_input(window, cartesian_to_screen_position(orbit.c_coords_2), cartesian_to_screen_position(orbit.c_coords_1));
 }
 
 std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign) {

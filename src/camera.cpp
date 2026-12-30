@@ -31,8 +31,6 @@ void Camera::update_camera()
     double p = glm::radians(pitch);
     double y = glm::radians(yaw);
 
-    std::cout << p << std::endl;
-
     position = target + distance * glm::dvec3(
         sin(y)*cos(p),
         sin(p),
