@@ -11,29 +11,18 @@
 #include "project/simulator.h"
 #include "project/text_renderer.h"
 
-void processInput(GLFWwindow *window);
-void update_camera_position();
-void reset_camera();
-void move_camera(GLFWwindow *window);
-
+void processInput(GLFWwindow *window, Camera& camera);
 std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign);
-
-// Camera
-Camera camera(glm::dvec3(0.0f,0.0f,50.0f),
-            glm::dvec3(0.0f,0.0f,0.0f));
-double pitch {89.9};
-double yaw {0};
-double x_prev, y_prev;
-bool first_camera_move {true};    
-glm::dvec3 camera_origin;
-Follow camera_follow{nothing};
-
 Cartesian c_coords;
 Cartesian c_coords_1;
 Cartesian c_coords_2;
 
 int main(int argc, char* argv[])
 {
+    // Camera
+    Camera camera(glm::dvec3(0.0f,0.0f,50.0f),
+                glm::dvec3(0.0f,0.0f,0.0f));
+
     // Create vertices
     int lat_div = 50;
     int lon_div = 100;
@@ -154,7 +143,7 @@ int main(int argc, char* argv[])
     while (!glfwWindowShouldClose(window))
     {
         // input
-        processInput(window);
+        processInput(window, camera);
     
         // render
         glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
@@ -177,18 +166,18 @@ int main(int argc, char* argv[])
         render_static(light_shader, star, camera, transform, cartesian_to_screen_position(c_coords_1));
         
         // Planet trail
-        if (camera_follow != Follow::planet) {
+        if (camera.follow != Follow::planet) {
             Body trail = trail_2;
-            if (camera_follow == Follow::star) {
+            if (camera.follow == Follow::star) {
                 trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_1,1);
             }
             render_dynamic(light_shader, trail, transform, glm::dvec3(earth.ambient));
         }
 
         // Star trail
-        if (camera_follow != Follow::star) {
+        if (camera.follow != Follow::star) {
             Body trail = trail_1;
-            if (camera_follow == Follow::planet) {
+            if (camera.follow == Follow::planet) {
                 trail.vertices = generate_relative_trail(trail_r.vertices,c_coords_2,-1);
             }
             render_dynamic(light_shader, trail, transform, glm::dvec3(star_color));
@@ -211,7 +200,7 @@ int main(int argc, char* argv[])
             
         // Numerical Planet/star trail
         if (use_sim) {
-            if (camera_follow == Follow::nothing) {
+            if (camera.follow == Follow::nothing) {
                 render_dynamic(light_shader, trail_num_2, transform, glm::dvec3(mars.ambient));
                 render_dynamic(light_shader, trail_num_1, transform, glm::dvec3(star_color));
             }
@@ -267,7 +256,7 @@ int main(int argc, char* argv[])
     return 0;
 }
 
-void processInput(GLFWwindow *window)
+void processInput(GLFWwindow *window, Camera& camera)
 {
     // Exit cmd
     if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS)
@@ -275,76 +264,10 @@ void processInput(GLFWwindow *window)
 
     // Reset Camera
     if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS)
-        reset_camera();
+        camera.reset_camera();
 
     // Move Camera
-    move_camera(window);
-}
-
-void update_camera_position()
-{
-    switch (camera_follow) {
-        case (Follow::nothing):
-            camera_origin = glm::dvec3(0.0f, 0.0f, 0.0f);
-            break;
-        case (Follow::planet):
-            camera_origin = cartesian_to_screen_position(c_coords_2);
-            break;
-        case (Follow::star):
-            camera_origin = cartesian_to_screen_position(c_coords_1);
-            break;
-    };
-
-    camera.position = camera_origin + glm::dvec3(
-        camera.distance*sin(yaw*M_PI/180)*cos(pitch*M_PI/180),
-        camera.distance*sin(pitch*M_PI/180),
-        camera.distance*cos(yaw*M_PI/180)*cos(pitch*M_PI/180)
-    );
-
-    camera.update_view(camera_origin);
-}
-
-void reset_camera()
-{
-    yaw = 0;
-    pitch = 89.9;
-    update_camera_position();
-}
-
-void move_camera(GLFWwindow *window)
-{
-    double delta_x = 0;
-    double delta_y = 0;
-    double sensitivity = 1;
-
-    if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-        delta_y = 1;
-    }
-    else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-        delta_y = -1;
-    }
-    pitch += sensitivity*delta_y;
-    pitch = std::clamp(pitch, -89.9, 89.9);
-
-    if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
-        camera.distance -= 0.5;       
-    }
-    else if (glfwGetKey(window, GLFW_KEY_LEFT_CONTROL) == GLFW_PRESS) {
-        camera.distance += 0.5;
-    }
-    camera.distance = std::clamp(camera.distance, 10.0, 100.0);
-
-    if (glfwGetKey(window, GLFW_KEY_2) == GLFW_PRESS) {
-        camera_follow = planet;
-    }
-    else if (glfwGetKey(window, GLFW_KEY_3) == GLFW_PRESS) {
-        camera_follow = star;
-    }
-    else if (glfwGetKey(window, GLFW_KEY_1) == GLFW_PRESS) {
-        camera_follow = nothing;
-    }
-    
-    update_camera_position();   
+    camera.move_camera_w_input(window, cartesian_to_screen_position(c_coords_2), cartesian_to_screen_position(c_coords_1));
 }
 
 std::vector<Vertex> generate_relative_trail(std::vector<Vertex> trail, Cartesian c_coords_x, double sign) {

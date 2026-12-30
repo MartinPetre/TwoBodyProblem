@@ -1,18 +1,27 @@
 #pragma once
 
 #include <glm/glm.hpp>
+#include "project/general.h"
 
 class Camera
 {
     public:
-        glm::vec3 position;
-        glm::vec3 target;
-        glm::vec3 direction;
-        glm::vec3 right;
-        glm::vec3 up;
-        glm::mat4 view;
+        glm::dvec3 position;
+        glm::dvec3 target;
+        glm::dvec3 direction;
+        glm::dvec3 right;
+        glm::dvec3 up;
+        glm::dmat4 view;
+        Follow follow;
+        double pitch;
+        double yaw;
+        
         double distance;
 
-        Camera(glm::vec3 p, glm::vec3 t);
-        void update_view(glm::vec3 target);
+        Camera(glm::dvec3 p, glm::dvec3 t);
+        void update_view();
+        void update_camera();
+        void reset_camera();
+        void move_camera_w_input(GLFWwindow *window, glm::dvec3 planet_pos, glm::dvec3 star_pos);
 };
+
