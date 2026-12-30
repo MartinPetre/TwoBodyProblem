@@ -1,1 +1,1 @@
-![Demo](output.gif)
+![Demo](simple_orbit.gif)
