@@ -12,6 +12,7 @@ Camera::Camera(glm::dvec3 p, glm::dvec3 t)
 
     position = p;
     target = t;
+    origin = t;
     direction = target - position;
     distance = glm::length(direction);
     right = glm::normalize(glm::cross(direction,glm::dvec3(0.0f,1.0f,0.0f)));
@@ -83,7 +84,7 @@ void Camera::move_camera_w_input(GLFWwindow *window, glm::dvec3 planet_pos, glm:
     // Update camera origin
     switch (follow)
     {
-        case Follow::nothing: target = glm::dvec3(0.0); break;
+        case Follow::nothing: target = origin; break;
         case Follow::planet:  target = planet_pos; break;
         case Follow::star:    target = star_pos; break;
     }

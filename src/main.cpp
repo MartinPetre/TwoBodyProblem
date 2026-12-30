@@ -20,10 +20,6 @@ void processInput(GLFWwindow *window, Camera& camera, Orbit orbit);
 
 int main(int argc, char* argv[])
 {
-    // Camera
-    Camera camera(glm::dvec3(0.0f,0.0f,50.0f),
-                glm::dvec3(0.0f,0.0f,0.0f));
-
     // Create vertices
     int lat_div = 50;
     int lon_div = 100;
@@ -73,6 +69,10 @@ int main(int argc, char* argv[])
     // Create orbit object
     Orbit orbit;
 
+    // Camera
+    Camera camera(glm::dvec3(0.0f,0.0f,50.0f),
+                glm::dvec3(-M/(m+M)*coords_to_scr_factor*orbit.a*orbit.ecc,0.0f,0.0f));
+    
     // Simulator
     bool use_sim;
     State sim_state;

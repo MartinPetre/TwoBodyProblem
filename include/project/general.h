@@ -3,8 +3,8 @@
 #include "project/types.h"
 
 // window size
-const unsigned int SCR_WIDTH = 1280;
-const unsigned int SCR_HEIGHT = 720;
+const unsigned int SCR_WIDTH = 900;
+const unsigned int SCR_HEIGHT = 900;
 const double coords_to_scr_factor = 5;
 
 // Function declarations

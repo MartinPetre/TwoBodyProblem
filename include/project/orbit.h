@@ -11,6 +11,7 @@ class Orbit
         double dt;
         double ecc;
         double h, E;
+        double a, b;
         Cartesian c_coords, c_coords_1, c_coords_2;
         Polar p_coords;
 

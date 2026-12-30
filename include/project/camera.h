@@ -14,6 +14,7 @@ class Camera
         glm::dvec3 right;
         glm::dvec3 up;
         glm::dmat4 view;
+        glm::dvec3 origin;
         Follow follow;
         double pitch;
         double yaw;

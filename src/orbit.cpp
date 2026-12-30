@@ -29,6 +29,9 @@ Orbit::Orbit() {
     ecc =sqrt(1+2*E*h*h/(mu*mu));
     nu = calculate_polar_angle(p, r, ecc);
 
+    a = -mu/(2.0*E);           // Semi-major axis
+    b = a*sqrt(1.0-ecc*ecc);   // Semi-minor axis
+
     std::cout << "Eccentricity of orbit: " << ecc <<'\n';
     
     p_coords = {nu, r};
