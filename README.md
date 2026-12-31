@@ -1,6 +1,6 @@
 ![Demo](simple_orbit.gif)
 
-# Two Body Problem
+# Two-Body Problem
 
 This project visualizes the motion of two bodies due to their gravitational attraction, the so-called two-body problem. Based on the analytical solution to the two-body problem, the corresponding hyperbolic trajectories of the two bodies are generated and visualized
 using the OpenGL graphics API.
