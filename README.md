@@ -21,6 +21,9 @@ With the program up and running, press:
 -   **1** - Absolute view.
 -   **2** - View the relative motion of the star around the planet.
 -   **3** - View the relative motion of the planet around the star.
+-   **SHIFT** - Zoom in.
+-   **CTRL** - Zoom out.
+
 
 ## Structure
 
